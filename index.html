@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>万叶板 | 复古机械翻页显示器</title>
+    <style>
+      :root {
+        /* B&W Theme for Center.html */
+        --ink: #101318;
+        --coal: #171a1f;
+        --paper: #f7f2ea;
+        --cream: #fffaf2;
+        --line: rgba(255, 255, 255, 0.16);
+        --muted: #6e746f;
+        --gold: #888; /* Desaturated */
+        --blue: #555; /* Desaturated */
+        --green: #444; /* Desaturated */
+        --shadow: 0 20px 60px rgba(12, 14, 18, 0.18);
+        
+        /* B&W Theme for Assembly Section */
+        --a-ink: #111418;
+        --a-soft-ink: #49505a;
+        --a-paper: #f5f5f5;
+        --a-white: #ffffff;
+        --a-line: rgba(17, 20, 24, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", sans-serif;
+        letter-spacing: 0;
+      }
+
+      img,
+      video {
+        display: block;
+        width: 100%;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      /* Site Header */
+      .site-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 72px;
+        padding: 0 clamp(20px, 5vw, 72px);
+        color: #fff;
+        background: linear-gradient(to bottom, rgba(16, 19, 24, 0.76), rgba(16, 19, 24, 0));
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 800;
+        font-size: 20px;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        background: rgba(255, 255, 255, 0.12);
+        font-size: 16px;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.78);
+      }
+
+      .nav a:hover {
+        color: #fff;
+      }
+
+      .nav-cta,
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 42px;
+        padding: 0 18px;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font-weight: 700;
+        backdrop-filter: blur(16px);
+      }
+
+      /* 3D Assembly Section Styles (Black & White) */
+      .assembly-scroll {
+        height: 640vh;
+        position: relative;
+      }
+
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        overflow: hidden;
+        background:
+          linear-gradient(110deg, rgba(255, 255, 255, 0.95), rgba(240, 240, 240, 0.9)),
+          #ffffff;
+      }
+
+      .stage::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.4) 25%, rgba(255, 255, 255, 0) 40%),
+          linear-gradient(0deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 30%);
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .topbar-3d {
+        position: absolute;
+        z-index: 4;
+        top: 86px;
+        left: clamp(18px, 4vw, 56px);
+        right: clamp(18px, 4vw, 56px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        pointer-events: none;
+      }
+
+      .brand-3d {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        font-weight: 900;
+        color: var(--a-ink);
+      }
+
+      .progress-shell {
+        width: min(360px, 38vw);
+        height: 4px;
+        overflow: hidden;
+        background: rgba(17, 20, 24, 0.12);
+      }
+
+      .progress-bar {
+        width: 100%;
+        height: 100%;
+        transform: scaleX(0);
+        transform-origin: left center;
+        background: linear-gradient(90deg, #333, #666, #999);
+      }
+
+      .copy-3d {
+        position: absolute;
+        z-index: 3;
+        left: clamp(18px, 5vw, 70px);
+        bottom: clamp(28px, 8vh, 80px);
+        width: min(560px, calc(100% - 36px));
+        pointer-events: none;
+      }
+
+      .kicker-3d {
+        margin-bottom: 16px;
+        color: #333;
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .copy-3d h1 {
+        max-width: 620px;
+        font-size: clamp(38px, 6.6vw, 78px);
+        line-height: 1.02;
+        font-weight: 900;
+        color: var(--a-ink);
+      }
+
+      .caption-3d {
+        min-height: 92px;
+        margin-top: 20px;
+        color: var(--a-soft-ink);
+        font-size: clamp(15px, 1.6vw, 18px);
+        line-height: 1.76;
+      }
+
+      .loader-3d {
+        position: absolute;
+        z-index: 5;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: var(--a-soft-ink);
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 14px;
+        font-weight: 900;
+        transition: opacity 0.35s ease, visibility 0.35s ease;
+      }
+
+      .loader-3d.is-hidden {
+        visibility: hidden;
+        opacity: 0;
+      }
+
+      /* Hero & Rest of Center.html */
+      .hero {
+        position: relative;
+        min-height: 96svh;
+        overflow: hidden;
+        color: #fff;
+        background: #0e1116;
+      }
+
+      .hero-media {
+        position: absolute;
+        inset: 0;
+      }
+
+      .hero-media video {
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.72;
+      }
+
+      .hero-media::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, rgba(12, 14, 18, 0.92) 0%, rgba(12, 14, 18, 0.48) 48%, rgba(12, 14, 18, 0.18) 100%),
+          linear-gradient(0deg, rgba(12, 14, 18, 0.82) 0%, rgba(12, 14, 18, 0) 42%);
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        width: min(1120px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 164px 0 72px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 28px;
+        color: rgba(255, 255, 255, 0.76);
+        font-size: 13px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 42px;
+        height: 1px;
+        background: var(--gold);
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        max-width: 780px;
+        font-size: clamp(50px, 8vw, 108px);
+        line-height: 0.96;
+        font-weight: 900;
+      }
+
+      .hero-copy {
+        max-width: 620px;
+        margin-top: 28px;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: clamp(17px, 2vw, 22px);
+        line-height: 1.72;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 38px;
+      }
+
+      .btn {
+        min-width: 148px;
+        border-color: transparent;
+        background: #fff;
+        color: var(--ink);
+      }
+
+      .btn.secondary {
+        border-color: rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+      }
+
+      .ticker-strip {
+        position: relative;
+        z-index: 2;
+        width: min(1120px, calc(100% - 40px));
+        margin: 0 auto 36px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .ticker-item {
+        min-height: 76px;
+        padding: 18px 20px;
+        border-right: 1px solid var(--line);
+      }
+
+      .ticker-item:last-child {
+        border-right: 0;
+      }
+
+      .ticker-item span {
+        display: block;
+        color: rgba(255, 255, 255, 0.52);
+        font-size: 12px;
+        margin-bottom: 7px;
+      }
+
+      .ticker-item strong {
+        font-size: clamp(18px, 2.4vw, 28px);
+      }
+
+      .section {
+        padding: clamp(76px, 10vw, 132px) clamp(20px, 5vw, 72px);
+      }
+
+      .inner {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      .section-kicker {
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 18px;
+      }
+
+      .section-title {
+        max-width: 860px;
+        font-size: clamp(34px, 5vw, 68px);
+        line-height: 1.08;
+        font-weight: 900;
+      }
+
+      .section-copy {
+        max-width: 720px;
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: clamp(16px, 1.6vw, 20px);
+        line-height: 1.8;
+      }
+
+      .emotion-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+        align-items: center;
+      }
+
+      .image-frame {
+        overflow: hidden;
+        border-radius: 8px;
+        background: #111;
+        box-shadow: var(--shadow);
+      }
+
+      .image-frame img,
+      .image-frame video {
+        aspect-ratio: 4 / 5;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .value-list {
+        display: grid;
+        gap: 18px;
+        margin-top: 34px;
+      }
+
+      .value-item {
+        padding: 22px 0;
+        border-top: 1px solid rgba(16, 19, 24, 0.16);
+      }
+
+      .value-item h3 {
+        font-size: 22px;
+        margin-bottom: 8px;
+      }
+
+      .value-item p {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .dark-band {
+        background: var(--coal);
+        color: #fff;
+      }
+
+      .dark-band .section-copy,
+      .dark-band .value-item p {
+        color: rgba(255, 255, 255, 0.68);
+      }
+
+      .dark-band .value-item {
+        border-top-color: rgba(255, 255, 255, 0.16);
+      }
+
+      .capability-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        margin-top: 52px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .capability {
+        min-height: 236px;
+        padding: 26px;
+        background: #1f232a;
+      }
+
+      .capability span {
+        display: block;
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 26px;
+      }
+
+      .capability h3 {
+        font-size: 23px;
+        margin-bottom: 14px;
+      }
+
+      .capability p {
+        color: rgba(255, 255, 255, 0.66);
+        line-height: 1.7;
+      }
+
+      .split-showcase {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 54px;
+        align-items: center;
+      }
+
+      .wide-media {
+        overflow: hidden;
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .wide-media img,
+      .wide-media video {
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+
+      .scenario-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 48px;
+      }
+
+      .scenario {
+        min-height: 220px;
+        padding: 24px;
+        border: 1px solid rgba(16, 19, 24, 0.12);
+        background: rgba(255, 255, 255, 0.45);
+        border-radius: 8px;
+      }
+
+      .scenario h3 {
+        font-size: 22px;
+        margin-bottom: 14px;
+      }
+
+      .scenario p {
+        color: var(--muted);
+        line-height: 1.72;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 18px;
+        margin-top: 48px;
+      }
+
+      .gallery-column {
+        display: grid;
+        gap: 18px;
+      }
+
+      .gallery .image-frame img,
+      .gallery .image-frame video {
+        aspect-ratio: 16 / 10;
+      }
+
+      .gallery-column .image-frame img,
+      .gallery-column .image-frame video {
+        aspect-ratio: 4 / 3;
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        margin-top: 48px;
+        background: rgba(16, 19, 24, 0.14);
+        border: 1px solid rgba(16, 19, 24, 0.14);
+      }
+
+      .step {
+        min-height: 176px;
+        padding: 24px;
+        background: var(--cream);
+      }
+
+      .step span {
+        color: var(--blue);
+        font-weight: 900;
+      }
+
+      .step h3 {
+        margin: 22px 0 10px;
+        font-size: 21px;
+      }
+
+      .step p {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .final-cta {
+        position: relative;
+        overflow: hidden;
+        min-height: 560px;
+        display: flex;
+        align-items: flex-end;
+        color: #fff;
+        background: #101318;
+      }
+
+      .final-cta img {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.5;
+      }
+
+      .final-cta::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, rgba(12, 14, 18, 0.92), rgba(12, 14, 18, 0.18));
+      }
+
+      .final-content {
+        position: relative;
+        z-index: 2;
+        width: min(1120px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 86px 0;
+      }
+
+      .final-content h2 {
+        max-width: 760px;
+        font-size: clamp(38px, 6vw, 76px);
+        line-height: 1.04;
+      }
+
+      .final-content p {
+        max-width: 620px;
+        margin-top: 22px;
+        color: rgba(255, 255, 255, 0.72);
+        font-size: 19px;
+        line-height: 1.75;
+      }
+
+      .footer {
+        padding: 28px clamp(20px, 5vw, 72px);
+        color: rgba(255, 255, 255, 0.58);
+        background: #0c0e12;
+        font-size: 13px;
+      }
+
+      .footer-inner {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .drag-hint-3d {
+        position: absolute;
+        bottom: clamp(20px, 4vh, 40px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        padding: 10px 20px;
+        background: rgba(17, 20, 24, 0.72);
+        color: #fff;
+        border-radius: 30px;
+        font-size: 13px;
+        font-weight: 900;
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .drag-hint-3d.is-visible {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(-50%) translateY(-10px);
+      }
+
+      .stage.can-drag {
+        cursor: grab;
+      }
+
+      .stage.is-dragging {
+        cursor: grabbing;
+      }
+
+      @media (max-width: 960px) {
+        .nav a {
+          display: none;
+        }
+
+        .ticker-strip,
+        .capability-grid,
+        .scenario-grid,
+        .steps {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .emotion-grid,
+        .split-showcase,
+        .gallery {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .topbar-3d {
+          align-items: flex-start;
+          top: 76px;
+        }
+
+        .progress-shell {
+          width: 42vw;
+        }
+
+        .copy-3d {
+          bottom: 28px;
+        }
+
+        .caption-3d {
+          min-height: 118px;
+          font-size: 15px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .site-header {
+          height: 64px;
+          padding: 0 18px;
+        }
+
+        .brand {
+          font-size: 18px;
+        }
+
+        .nav-cta {
+          min-height: 38px;
+          padding: 0 12px;
+          font-size: 13px;
+        }
+
+        .hero {
+          min-height: 94svh;
+        }
+
+        .hero-media video {
+          object-position: 58% center;
+        }
+
+        .hero-content {
+          width: calc(100% - 36px);
+          padding-top: 132px;
+        }
+
+        h1 {
+          font-size: 48px;
+        }
+
+        .hero-copy {
+          font-size: 17px;
+        }
+
+        .ticker-strip,
+        .capability-grid,
+        .scenario-grid,
+        .steps {
+          grid-template-columns: 1fr;
+        }
+
+        .ticker-item {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .ticker-item:last-child {
+          border-bottom: 0;
+        }
+
+        .section {
+          padding: 68px 18px;
+        }
+
+        .capability,
+        .scenario,
+        .step {
+          min-height: auto;
+        }
+
+        .footer-inner {
+          display: block;
+        }
+
+        .footer-inner span {
+          display: block;
+          margin-top: 8px;
+        }
+
+        .brand-3d span:last-child {
+          display: none;
+        }
+
+        .progress-shell {
+          width: 46vw;
+        }
+
+        .copy-3d h1 {
+          max-width: 330px;
+          font-size: 38px;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="万叶板首页">
+        <span class="brand-mark">万</span>
+        <span>万叶板</span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#emotion">情绪价值</a>
+        <a href="#capability">核心能力</a>
+        <a href="#scenes">使用场景</a>
+        <a href="#setup">上手配置</a>
+        <a class="nav-cta" href="#contact">获取产品资料</a>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- 3D Assembly Section Integration -->
+      <section class="assembly-scroll" id="assembly">
+        <div class="stage">
+          <div class="scene" id="scene" aria-label="翻页器真实 CAD 模型从零件到整机的三维组装过程"></div>
+          <div class="loader-3d" id="loader3d">loading</div>
+          <div class="topbar-3d" aria-hidden="true">
+            <div class="brand-3d">
+              <span class="brand-mark" style="display:grid; place-items:center; width:34px; height:34px; color:#fff; background:#111; border-radius:7px;">CAD</span>
+              <span>产品模型演示</span>
+            </div>
+            <div class="progress-shell">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+          </div>
+
+          <section class="copy-3d" aria-live="polite">
+            <div class="kicker-3d" id="stepKicker">00 / REAL CAD</div>
+            <h1 id="stepTitle">真实结构拆开展示</h1>
+            <p class="caption-3d" id="stepCaption">
+              页面加载的是 10.stp 转换出的真实 CAD 网格。10 组模块沿长度方向展开，再按真实零件顺序装回整机。
+            </p>
+          </section>
+          <div class="drag-hint-3d" id="dragHint">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 1 9 9"/><path d="M3 12a9 9 0 0 1 9-9"/><path d="M21 12a9 9 0 0 1-9 9"/><path d="M9 21a9 9 0 0 1-6-6"/><path d="m15 18 3 3 3-3"/><path d="m15 6 3-3 3 3"/></svg>
+            按住并拖拽 360° 查看模型
+          </div>
+        </div>
+      </section>
+
+      <section class="hero" aria-label="万叶板产品介绍">
+        <div class="hero-media">
+          <video src="img/5.mp4" poster="img/3.png" autoplay muted loop playsinline></video>
+        </div>
+        <div class="hero-content">
+          <div class="eyebrow">Retro Split-Flap Display</div>
+          <h1>把交易所的翻页声，带回你的桌面。</h1>
+          <p class="hero-copy">
+            万叶板是一台复古机械股价翻叶器。它让行情、时间和自定义数据，以更有情绪的方式出现在眼前。
+          </p>
+          <div class="hero-actions">
+            <a class="btn" href="#contact">获取产品资料</a>
+            <a class="btn secondary" href="#gallery">观看翻页瞬间</a>
+          </div>
+        </div>
+        <div class="ticker-strip" aria-label="产品关键词">
+          <div class="ticker-item">
+            <span>01</span>
+            <strong>复古交易所</strong>
+          </div>
+          <div class="ticker-item">
+            <span>02</span>
+            <strong>机械翻页</strong>
+          </div>
+          <div class="ticker-item">
+            <span>03</span>
+            <strong>实时行情</strong>
+          </div>
+          <div class="ticker-item">
+            <span>04</span>
+            <strong>桌面摆件</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="emotion">
+        <div class="inner emotion-grid">
+          <div>
+            <div class="section-kicker">情绪价值</div>
+            <h2 class="section-title">不是一块屏幕，是一件会制造现场感的桌面物件。</h2>
+            <p class="section-copy">
+              原本只停留在手机、网页和交易软件里的数字，被万叶板变成会翻动、会停顿、会发出提醒的实体反馈。价格变化不再只是屏幕上的一行数字，而是桌面上真正发生的一次机械动作。
+            </p>
+            <div class="value-list">
+              <div class="value-item">
+                <h3>交易所氛围</h3>
+                <p>复古股价翻叶器造型，让空间带上老式金融大厅的味道。</p>
+              </div>
+              <div class="value-item">
+                <h3>机械反馈</h3>
+                <p>每一次数字变化，都通过叶片翻动被真实看见。</p>
+              </div>
+              <div class="value-item">
+                <h3>陈列价值</h3>
+                <p>放在桌面、直播间或展台上，本身就是一个吸引视线的焦点。</p>
+              </div>
+            </div>
+          </div>
+          <div class="image-frame">
+            <img src="img/1.jpg" alt="万叶板显示数字资产价格的桌面实拍" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section dark-band" id="capability">
+        <div class="inner">
+          <div class="section-kicker">Analog + Digital</div>
+          <h2 class="section-title">复古外观，连接今天的数据。</h2>
+          <p class="section-copy">
+            万叶板保留机械翻页器的复古观感，同时通过后台接入实时数据。你看到的是 70 年代交易所的视觉语言，背后运行的是今天的联网显示能力。
+          </p>
+          <div class="capability-grid">
+            <div class="capability">
+              <span>01</span>
+              <h3>实时行情</h3>
+              <p>显示数字资产、黄金、股票等价格，让关心的行情一直在桌面上。</p>
+            </div>
+            <div class="capability">
+              <span>02</span>
+              <h3>私有 API</h3>
+              <p>接入自有系统，展示库存、订单、排名、计数或活动数据。</p>
+            </div>
+            <div class="capability">
+              <span>03</span>
+              <h3>自定义显示</h3>
+              <p>输入文字或数字，让它成为提示牌、展示牌或专属桌面标识。</p>
+            </div>
+            <div class="capability">
+              <span>04</span>
+              <h3>阈值提醒</h3>
+              <p>价格到达目标后触发蜂鸣器，把重要变化从屏幕里拉出来。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="scenes">
+        <div class="inner split-showcase">
+          <div>
+            <div class="section-kicker">使用场景</div>
+            <h2 class="section-title">让数据成为空间里最有存在感的东西。</h2>
+            <p class="section-copy">
+              它适合交易桌、书房、办公室、直播间和线下展台。客户看见的不是一个工具，而是一台会把数字翻出来的机械装置。
+            </p>
+          </div>
+          <div class="wide-media">
+            <img src="img/3.png" alt="万叶板在氛围灯下显示星期与时间" />
+          </div>
+        </div>
+        <div class="inner scenario-grid">
+          <div class="scenario">
+            <h3>交易桌面</h3>
+            <p>让行情像交易所报价牌一样出现在眼前，价格变化更有现场感。</p>
+          </div>
+          <div class="scenario">
+            <h3>直播短视频</h3>
+            <p>机械翻页动作天然吸睛，适合成为画面里被记住的产品符号。</p>
+          </div>
+          <div class="scenario">
+            <h3>办公室</h3>
+            <p>展示时间、计数、排名、订单或团队数据，让信息不再沉在后台。</p>
+          </div>
+          <div class="scenario">
+            <h3>线下展台</h3>
+            <p>用可翻动的数字吸引停留、拍照和交流，让展示更有互动感。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section dark-band" id="gallery">
+        <div class="inner">
+          <div class="section-kicker">产品展示</div>
+          <h2 class="section-title">每一次翻页，都是一次被看见的变化。</h2>
+          <p class="section-copy">
+            万叶板的魅力来自真实叶片、清晰字符和翻动时的节奏感。它可以是行情牌，也可以是学习桌上的时间提醒。
+          </p>
+          <div class="gallery">
+            <div class="image-frame">
+              <video src="img/4.mp4" poster="img/3.png" autoplay muted loop playsinline></video>
+            </div>
+            <div class="gallery-column">
+              <div class="image-frame">
+                <img src="img/2.jpg" alt="万叶板作为学习时间提示牌摆放在书桌上" />
+              </div>
+              <div class="image-frame">
+                <video src="img/5.mp4" poster="img/1.jpg" autoplay muted loop playsinline></video>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="setup">
+        <div class="inner">
+          <div class="section-kicker">上手配置</div>
+          <h2 class="section-title">手机配网，浏览器配置。</h2>
+          <p class="section-copy">
+            万叶板不需要安装 App。通电后完成配网，在浏览器进入设备后台，就能选择显示模式、配置行情和调整叶片位置。
+          </p>
+          <div class="steps">
+            <div class="step">
+              <span>01</span>
+              <h3>通电开机</h3>
+              <p>设备进入配网状态，等待手机连接。</p>
+            </div>
+            <div class="step">
+              <span>02</span>
+              <h3>连接热点</h3>
+              <p>手机连接设备热点，填写自己的 Wi-Fi。</p>
+            </div>
+            <div class="step">
+              <span>03</span>
+              <h3>进入后台</h3>
+              <p>浏览器打开设备地址，选择时钟、行情或自定义模式。</p>
+            </div>
+            <div class="step">
+              <span>04</span>
+              <h3>校准显示</h3>
+              <p>逐位调整或自动校准叶片位置，让每一位显示更准确。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="final-cta" id="contact">
+        <img src="img/1.jpg" alt="万叶板桌面实拍" />
+        <div class="final-content">
+          <h2>让你的桌面拥有一台会翻页的交易所。</h2>
+          <p>
+            把实时行情、提醒和自定义数据，放进一台有复古情绪 and 机械反馈的桌面摆件。
+          </p>
+          <div class="hero-actions">
+            <a class="btn" href="mailto:hello@example.com">获取产品资料</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <strong>万叶板</strong>
+        <span>Retro split-flap display for modern data.</span>
+      </div>
+    </footer>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js";
+
+      const sceneHost = document.querySelector("#scene");
+      const assembly = document.querySelector("#assembly");
+      const progressBar = document.querySelector("#progressBar");
+      const stepKicker = document.querySelector("#stepKicker");
+      const stepTitle = document.querySelector("#stepTitle");
+      const stepCaption = document.querySelector("#stepCaption");
+      const loaderEl = document.querySelector("#loader3d");
+      const dragHint = document.querySelector("#dragHint");
+      const stageEl = document.querySelector(".stage");
+
+      let isDragging = false;
+      let prevPointer = { x: 0, y: 0 };
+      let userRot = { x: 0, y: 0 };
+
+      const steps = [
+        {
+          at: 0,
+          kicker: "00 / EXPLODED",
+          title: "结构组装模拟",
+          caption:
+            "产品核心翻页模组、电机、滚轮、侧板、背板及紧固件。",
+        },
+        {
+          at: 0.15,
+          kicker: "01 / MODULAR GROWTH",
+          title: "超复杂工艺",
+          caption:
+            "523个结构件，114个电子元器件，3块电路板。",
+        },
+        {
+          at: 0.74,
+          kicker: "02 / INGENUITY",
+          title: "匠心研发",
+          caption:
+            "数位研发历经207天打磨，13550行代码，50个源码文件。",
+        },
+        {
+          at: 0.90,
+          kicker: "03 / COMPLETE",
+          title: "成品展示",
+          caption:
+            "欢迎订购！微信: wzj499",
+        },
+      ];
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(sceneHost.clientWidth, sceneHost.clientHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      sceneHost.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, sceneHost.clientWidth / sceneHost.clientHeight, 0.1, 200);
+      const modelRoot = new THREE.Group();
+      const productRoot = new THREE.Group();
+      productRoot.scale.y = -1;
+      modelRoot.add(productRoot);
+      scene.add(modelRoot);
+
+      // B&W Lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xdddddd, 2.2);
+      scene.add(hemi);
+
+      const key = new THREE.DirectionalLight(0xffffff, 3.1);
+      key.position.set(4, 8, 7);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      scene.add(key);
+
+      const rim = new THREE.DirectionalLight(0xffffff, 1.1); 
+      rim.position.set(-7, 4, -5);
+      scene.add(rim);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(28, 18),
+        new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.14 }),
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -1.65;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const parts = [];
+      const fanGuides = [];
+      const lookAt = new THREE.Vector3(0, 0, 0);
+      let targetProgress = 0;
+      let smoothProgress = 0;
+      let compactLayout = false;
+      let modelReady = false;
+      let assemblyModuleCount = 10;
+      let assemblyFlapSlotCount = 43;
+
+      function clamp(value, min = 0, max = 1) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function ease(value) {
+        const t = clamp(value);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function mix(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function categoryTimeline(category, moduleIndex, slotIndex, slotCount = assemblyFlapSlotCount) {
+        const numModules = Math.max(1, assemblyModuleCount);
+        const isModulePart = ["module_frame", "motor", "wheel", "flap", "shaft"].includes(category);
+
+        if (category === "screw") {
+          const screwWindow = 0.08 / numModules;
+          const screwIndex = moduleIndex === undefined ? 0 : moduleIndex;
+          const start = 0.90 + screwIndex * screwWindow;
+          return [start, start + screwWindow * 0.72];
+        }
+        
+        if (isModulePart && moduleIndex !== undefined) {
+          const totalSpan = 0.67;
+          const moduleWindow = totalSpan / numModules;
+          const moduleStart = 0.05 + moduleIndex * moduleWindow;
+          
+          if (category === "module_frame") {
+            return [moduleStart, moduleStart + 0.16 * moduleWindow];
+          } else if (category === "motor") {
+            return [moduleStart + 0.16 * moduleWindow, moduleStart + 0.30 * moduleWindow];
+          } else if (category === "wheel") {
+            return [moduleStart + 0.30 * moduleWindow, moduleStart + 0.42 * moduleWindow];
+          } else if (category === "flap" && slotIndex !== undefined) {
+            const flapStart = moduleStart + 0.42 * moduleWindow;
+            const flapEnd = moduleStart + 0.82 * moduleWindow;
+            const slots = Math.max(1, slotCount || assemblyFlapSlotCount);
+            const slot = Math.min(slotIndex, slots - 1);
+            const interval = (flapEnd - flapStart) / slots;
+            const s = flapStart + slot * interval;
+            return [s, s + 0.10 * moduleWindow];
+          } else if (category === "flap") {
+            return [moduleStart + 0.42 * moduleWindow, moduleStart + 0.82 * moduleWindow];
+          } else if (category === "shaft") {
+            return [moduleStart + 0.82 * moduleWindow, moduleStart + moduleWindow];
+          }
+        } else {
+          const globalStarts = { front_frame: 0.74, cover: 0.82, screw: 0.90 };
+          const start = globalStarts[category] || 0.90;
+          return [start, start + 0.06];
+        }
+      }
+
+      function categoryOffset(category, partCenter, modelCenter, modelSize, index) {
+        let sideMultiplier = 1; 
+        if (category === "cover" || category === "front_frame") {
+          const isRightSide = partCenter.z < modelCenter.z;
+          sideMultiplier = isRightSide ? -1 : 1;
+        }
+        const flyInDist = modelSize.z * 1.5 * sideMultiplier; 
+        const spreadX = modelSize.x * 2.0;
+        const spreadY = modelSize.y * 2.0;
+
+        if (category === "cover") return new THREE.Vector3(0, spreadY, flyInDist);
+        if (category === "front_frame") return new THREE.Vector3(-spreadX, 0, flyInDist);
+        if (category === "module_frame") return new THREE.Vector3(spreadX, 0, flyInDist);
+        if (category === "wheel") return new THREE.Vector3(-spreadX * 0.5, spreadY * 0.5, flyInDist);
+        if (category === "motor") return new THREE.Vector3(-spreadX * 0.35, spreadY * 0.35, flyInDist);
+        if (category === "shaft") return new THREE.Vector3(spreadX * 0.8, -spreadY * 0.5, flyInDist);
+        if (category === "screw") {
+          const angle = (index % 12) * (Math.PI / 6);
+          return new THREE.Vector3(Math.cos(angle) * spreadX, Math.sin(angle) * spreadY, flyInDist);
+        }
+        if (category === "flap") return new THREE.Vector3(-spreadX * 0.8, spreadY * 0.8, flyInDist);
+        return new THREE.Vector3(0, 0, flyInDist);
+      }
+
+      function nearestWheel(mesh, wheelMeshes) {
+        let nearest = wheelMeshes[0];
+        let nearestIndex = 0;
+        let bestDistance = Infinity;
+        wheelMeshes.forEach((wheel, index) => {
+          const distance = Math.abs(mesh.position.z - wheel.position.z);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            nearest = wheel;
+            nearestIndex = index;
+          }
+        });
+        return { wheel: nearest, wheelIndex: nearestIndex };
+      }
+
+      function pivotMeshToOwnCenter(mesh) {
+        mesh.updateMatrix();
+        mesh.geometry = mesh.geometry.clone().applyMatrix4(mesh.matrix);
+        mesh.position.set(0, 0, 0);
+        mesh.rotation.set(0, 0, 0);
+        mesh.scale.set(1, 1, 1);
+        mesh.updateMatrix();
+        mesh.geometry.computeBoundingBox();
+        const center = new THREE.Vector3();
+        mesh.geometry.boundingBox.getCenter(center);
+        mesh.geometry.translate(-center.x, -center.y, -center.z);
+        mesh.position.add(center);
+      }
+
+      function prepareModel(gltf) {
+        try {
+          const content = gltf.scene;
+          productRoot.add(content);
+          loaderEl.classList.add("is-hidden");
+
+          // B&W Materials
+          const materialByCategory = {
+            flap: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            screw: new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            wheel: new THREE.MeshStandardMaterial({ color: 0x666666, roughness: 0.4, metalness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            motor: new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            shaft: new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3, metalness: 0.7, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            module_frame: new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            front_frame: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+            cover: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.1, side: THREE.DoubleSide, transparent: true, opacity: 0 }),
+          };
+
+          const meshes = [];
+          content.traverse((object) => {
+            if (!object.isMesh) return;
+            pivotMeshToOwnCenter(object);
+            const category = object.userData.category || object.parent?.userData.category || "part";
+            object.userData.category = category;
+            object.material = (materialByCategory[category] || materialByCategory.module_frame).clone();
+            object.castShadow = true;
+            object.receiveShadow = true;
+            meshes.push(object);
+          });
+
+          const box = new THREE.Box3().setFromObject(content);
+          const center = new THREE.Vector3();
+          const size = new THREE.Vector3();
+          box.getCenter(center);
+          box.getSize(size);
+          content.position.sub(center);
+
+          const wheelMeshes = meshes
+            .filter((mesh) => (mesh.userData.category || "part") === "wheel")
+            .sort((a, b) => a.position.z - b.position.z);
+          assemblyModuleCount = Math.max(1, wheelMeshes.length);
+
+          const flapSlotByUuid = new Map();
+          if (wheelMeshes.length > 0) {
+            const flapsByWheel = new Map(wheelMeshes.map((_, index) => [index, []]));
+            meshes.forEach((mesh) => {
+              if ((mesh.userData.category || "part") !== "flap") return;
+              const target = nearestWheel(mesh, wheelMeshes);
+              flapsByWheel.get(target.wheelIndex).push(mesh);
+            });
+
+            flapsByWheel.forEach((flaps, wheelIndex) => {
+              const wheel = wheelMeshes[wheelIndex];
+              flaps
+                .sort((a, b) => {
+                  const angleA = Math.atan2(a.position.y - wheel.position.y, a.position.x - wheel.position.x);
+                  const angleB = Math.atan2(b.position.y - wheel.position.y, b.position.x - wheel.position.x);
+                  return angleA - angleB;
+                })
+                .forEach((mesh, slotIndex) => {
+                  flapSlotByUuid.set(mesh.uuid, { wheelIndex, slotIndex, slotCount: flaps.length });
+                });
+            });
+            assemblyFlapSlotCount = Math.max(1, ...Array.from(flapsByWheel.values()).map((flaps) => flaps.length));
+          }
+
+          meshes.forEach((mesh, index) => {
+            const category = mesh.userData.category || "part";
+            const finalPosition = mesh.position.clone();
+            const finalRotation = mesh.rotation.clone();
+            
+            let modIdx = undefined, slotIdx = undefined, slotCount = undefined;
+            if (["module_frame", "shaft", "wheel", "motor", "screw"].includes(category) && wheelMeshes.length > 0) {
+              modIdx = nearestWheel(mesh, wheelMeshes).wheelIndex;
+            }
+            if (category === "flap") {
+              const flapSlot = flapSlotByUuid.get(mesh.uuid);
+              if (flapSlot) {
+                modIdx = flapSlot.wheelIndex;
+                slotIdx = flapSlot.slotIndex;
+                slotCount = flapSlot.slotCount;
+              }
+            }
+
+            const timeline = categoryTimeline(category, modIdx, slotIdx, slotCount);
+            const rotateAmount = category === "cover" ? 0.45 : 0.35;
+            const p = {
+              x: rotateAmount * Math.sin(index * 1.7),
+              y: rotateAmount * Math.cos(index * 1.3),
+              z: rotateAmount * Math.sin(index * 0.9)
+            };
+            const fromRotation = new THREE.Euler(finalRotation.x + p.x, finalRotation.y + p.y, finalRotation.z + p.z);
+
+            parts.push({
+              mesh,
+              category,
+              moduleIndex: modIdx,
+              slotIndex: slotIdx,
+              finalPosition,
+              fromPosition: finalPosition.clone().add(categoryOffset(category, mesh.position, center, size, index)),
+              finalRotation,
+              fromRotation,
+              start: timeline[0],
+              end: timeline[1],
+            });
+          });
+
+          modelRoot.rotation.set(0, -Math.PI / 2, 0);
+          modelReady = true;
+          updateScrollProgress();
+        } catch (e) {
+          console.error(e);
+          loaderEl.classList.add("is-hidden");
+        }
+      }
+
+      function updateScrollProgress() {
+        const rect = assembly.getBoundingClientRect();
+        const available = assembly.offsetHeight - window.innerHeight;
+        targetProgress = clamp((-rect.top) / available);
+        progressBar.style.transform = `scaleX(${targetProgress})`;
+        updateCopy(targetProgress);
+      }
+
+      function updateCopy(progress) {
+        let index = 0;
+        for (let i = 0; i < steps.length; i += 1) {
+          if (progress >= steps[i].at) index = i;
+        }
+        const step = steps[index];
+        if (stepTitle.textContent !== step.title) {
+          stepKicker.textContent = step.kicker;
+          stepTitle.textContent = step.title;
+          stepCaption.textContent = step.caption;
+        }
+      }
+
+      function applyAssembly(progress) {
+        if (!modelReady) return;
+        parts.forEach((part) => {
+          const t = ease((progress - part.start) / (part.end - part.start));
+          part.mesh.position.lerpVectors(part.fromPosition, part.finalPosition, t);
+          part.mesh.rotation.set(
+            mix(part.fromRotation.x, part.finalRotation.x, t),
+            mix(part.fromRotation.y, part.finalRotation.y, t),
+            mix(part.fromRotation.z, part.finalRotation.z, t),
+          );
+          const opacity = clamp(t / 0.4);
+          part.mesh.material.opacity = opacity;
+          part.mesh.visible = opacity > 0.001;
+        });
+
+        const stage = ease(progress);
+        const width = sceneHost.clientWidth;
+        const mobileScale = width < 500 ? 0.0095 : 0.0125;
+        const currentScale = compactLayout ? mobileScale : 0.0158;
+        modelRoot.scale.setScalar(currentScale);
+
+        modelRoot.position.set(
+          mix(compactLayout ? 0.05 : 1.35, 0, stage),
+          mix(compactLayout ? 0.95 : 1.15, 2.0, stage),
+          0,
+        );
+
+        const interactiveFactor = clamp((progress - 0.95) / 0.05);
+        modelRoot.rotation.y = mix(-Math.PI / 2 - 0.18, -Math.PI / 2, stage) + userRot.y * interactiveFactor;
+        modelRoot.rotation.x = userRot.x * interactiveFactor;
+
+        if (progress > 0.98) {
+          dragHint.classList.add("is-visible");
+          stageEl.classList.add("can-drag");
+        } else {
+          dragHint.classList.remove("is-visible");
+          stageEl.classList.remove("can-drag");
+        }
+      }
+
+      window.addEventListener("pointerdown", (e) => {
+        if (smoothProgress > 0.95) {
+          isDragging = true;
+          prevPointer = { x: e.clientX, y: e.clientY };
+          stageEl.classList.add("is-dragging");
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          userRot.y += dx * 0.01;
+          userRot.x = clamp(userRot.x + dy * 0.01, -Math.PI * 0.3, Math.PI * 0.3);
+          prevPointer = { x: e.clientX, y: e.clientY };
+        }
+      });
+
+      window.addEventListener("pointerup", () => {
+        isDragging = false;
+        stageEl.classList.remove("is-dragging");
+      });
+
+      function updateCamera() {
+        const width = sceneHost.clientWidth;
+        const stage = ease(smoothProgress);
+        const startX = compactLayout ? 8.9 : 8.5;
+        const startY = compactLayout ? 4.8 : 4.0;
+        const startZ = compactLayout ? 9.7 : 8.8;
+
+        const finalZ = compactLayout ? (width < 500 ? 17.5 : 15.0) : 12.5;
+        camera.position.set(mix(startX, 0, stage), mix(startY, 0, stage), mix(startZ, finalZ, stage));
+        camera.fov = width < 700 ? 44 : 34;
+        camera.lookAt(lookAt);
+        camera.updateProjectionMatrix();
+      }
+
+      function resize() {
+        const width = sceneHost.clientWidth;
+        const height = sceneHost.clientHeight;
+        compactLayout = width < 760;
+        renderer.setSize(width, height);
+        camera.aspect = width / height;
+        updateCamera();
+        updateScrollProgress();
+      }
+
+      function animate() {
+        smoothProgress += (targetProgress - smoothProgress) * 0.08;
+        applyAssembly(smoothProgress);
+        updateCamera();
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.load("./models/flip-page-real-packed.glb", prepareModel, undefined, (e) => {
+        console.error(e);
+        loaderEl.textContent = "Error loading model";
+      });
+
+      window.addEventListener("scroll", updateScrollProgress, { passive: true });
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(animate);
+    </script>
+  </body>
+</html>
